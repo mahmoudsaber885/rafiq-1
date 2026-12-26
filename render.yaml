@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: rafiq
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: RAFIQ_ACCESS_PASSWORD
+        sync: false
+      - key: RAFIQ_GUEST_CODE
+        sync: false
+      - key: RAFIQ_SECRET
+        sync: false
+      - key: RAFIQ_CRON_TOKEN
+        sync: false

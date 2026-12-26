@@ -1,0 +1,13 @@
+app/
+preview/
+__pycache__/
+*.pyc
+*.log
+*.db
+*.db-wal
+*.db-shm
+*.tmp
+.git/
+.env
+*.txt
+!requirements.txt

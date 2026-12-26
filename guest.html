@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>رفيق — سيب رسالة</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f6f3ee;color:#243040;font-family:"Segoe UI",Tahoma,system-ui,sans-serif;padding:16px;min-height:100dvh}
+  .wrap{max-width:520px;margin:0 auto}
+  h1{margin:8px 0 4px;font-size:22px}
+  .muted{color:#7b8794;font-size:13.5px;line-height:1.8}
+  .card{background:#fffdf9;border:1px solid #e7e0d6;border-radius:16px;padding:16px;margin-top:14px}
+  label{display:block;font-size:13.5px;color:#7b8794;margin:10px 0 6px}
+  input,select,textarea{width:100%;border:1px solid #e7e0d6;border-radius:12px;padding:11px 12px;font:inherit;font-size:15px;background:#fff;color:#243040}
+  textarea{min-height:130px;resize:vertical}
+  button{width:100%;border:0;background:#2f7d6d;color:#fff;border-radius:12px;padding:12px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;margin-top:12px}
+  button:disabled{opacity:.5}
+  .ok{background:#e3f1ee;color:#2f7d6d;border:1px solid #b9ddd5;border-radius:12px;padding:12px;margin-top:12px;font-size:14px;line-height:1.8;white-space:pre-wrap}
+  .err{background:#fbeae5;color:#b4543c;border:1px solid #f0c9bd;border-radius:12px;padding:12px;margin-top:12px;font-size:14px;line-height:1.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📩 سيب رسالة</h1>
+  <p class="muted">اكتب اسمك ورسالتك — إما رسالة لصاحب الحساب هتوصله في التطبيق، أو رسالة لرفيق وهيرد عليك. الرابط ده مش بيوريك أي بيانات خاصة.</p>
+  <div class="card">
+    <label for="name">اسمك</label>
+    <input type="text" id="name" placeholder="مثلاً: أحمد" maxlength="80">
+    <label for="recipient">الرسالة لمين؟</label>
+    <select id="recipient">
+      <option value="me">لصاحب الحساب (هتوصله في التطبيق)</option>
+      <option value="rafiq">لرفيق (هيرد عليك)</option>
+    </select>
+    <label for="content">رسالتك</label>
+    <textarea id="content" placeholder="اكتب رسالتك هنا..." maxlength="4000"></textarea>
+    <button id="send" type="button">ابعت الرسالة</button>
+    <div id="out"></div>
+  </div>
+</div>
+<script>
+const out = document.getElementById("out");
+document.getElementById("send").addEventListener("click", async () => {
+  const name = document.getElementById("name").value.trim();
+  const content = document.getElementById("content").value.trim();
+  const recipient = document.getElementById("recipient").value;
+  if(!name){ out.className = "err"; out.textContent = "اكتب اسمك الأول"; return; }
+  if(!content){ out.className = "err"; out.textContent = "اكتب الرسالة"; return; }
+  const btn = document.getElementById("send");
+  btn.disabled = true;
+  out.className = "";
+  out.textContent = recipient === "rafiq" ? "بيبعت ورفيق بيرد..." : "بيبعت...";
+  try{
+    const r = await fetch("/api/guest/messages", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({sender_name: name, content, recipient}),
+    });
+    const d = await r.json().catch(()=>({}));
+    if(!r.ok){ out.className = "err"; out.textContent = d.detail || "مش قادر أبعت الرسالة"; return; }
+    document.getElementById("content").value = "";
+    if(recipient === "rafiq"){
+      if(d.reply){
+        out.className = "ok";
+        out.textContent = "رد رفيق:\n" + d.reply;
+      }else{
+        out.className = "err";
+        out.textContent = "الرسالة وصلت بس رفيق مردّش دلوقتي: " + (d.reply_error || "جرب تاني بعد شوية");
+      }
+    }else{
+      out.className = "ok";
+      out.textContent = "✅ الرسالة وصلت لصاحب الحساب.";
+    }
+  }catch(e){
+    out.className = "err";
+    out.textContent = "مش قادر أوصل للسيرفر — جرب تاني";
+  }finally{
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

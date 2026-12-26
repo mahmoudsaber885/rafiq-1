@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>رفيق — تسجيل الدخول</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100dvh;display:flex;align-items:center;justify-content:center;background:#f6f3ee;color:#243040;font-family:"Segoe UI",Tahoma,system-ui,sans-serif;padding:16px}
+  .box{background:#fffdf9;border:1px solid #e7e0d6;border-radius:18px;padding:26px 22px;width:100%;max-width:380px;box-shadow:0 6px 24px rgba(36,48,64,.06)}
+  h1{margin:0 0 6px;font-size:24px}
+  .muted{color:#7b8794;font-size:13.5px;line-height:1.7;margin:0 0 16px}
+  input{width:100%;border:1px solid #e7e0d6;border-radius:12px;padding:12px;font:inherit;font-size:15px;margin-bottom:10px;background:#fff}
+  button{width:100%;border:0;background:#2f7d6d;color:#fff;border-radius:12px;padding:12px;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+  #err{color:#b4543c;font-size:13px;margin-top:10px;min-height:18px}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>رفيق</h1>
+  <p class="muted">التطبيق محمي بباسورد. اكتب الباسورد عشان تفتحه.</p>
+  <input type="password" id="pw" placeholder="باسورد الدخول" autocomplete="current-password" autofocus>
+  <button id="go" type="button">دخول</button>
+  <div id="err"></div>
+</div>
+<script>
+const pw = document.getElementById("pw");
+async function login(){
+  document.getElementById("err").textContent = "";
+  if(!pw.value){ document.getElementById("err").textContent = "اكتب الباسورد"; return; }
+  try{
+    const r = await fetch("/api/login", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({password: pw.value})});
+    const d = await r.json().catch(()=>({}));
+    if(r.ok){ location.href = "/"; }
+    else { document.getElementById("err").textContent = d.detail || "الباسورد غلط"; }
+  }catch(e){ document.getElementById("err").textContent = "مش قادر أوصل للسيرفر"; }
+}
+document.getElementById("go").addEventListener("click", login);
+pw.addEventListener("keydown", e => { if(e.key === "Enter") login(); });
+</script>
+</body>
+</html>

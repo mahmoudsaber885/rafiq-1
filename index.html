@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>رفيق</title>
+<style>
+  :root{
+    --bg:#f6f3ee; --panel:#fffdf9; --ink:#243040; --muted:#7b8794; --line:#e7e0d6;
+    --accent:#2f7d6d; --accent-soft:#e3f1ee; --warn:#b4543c; --warn-soft:#fbeae5;
+    --user:#2f7d6d; --user-ink:#fff;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font-family:"Segoe UI","Tahoma",system-ui,sans-serif;
+    background:radial-gradient(1200px 600px at 80% -10%, #eaf3f0, transparent), var(--bg);
+    color:var(--ink); display:flex; flex-direction:column; height:100dvh;
+  }
+  header{
+    display:flex; align-items:center; gap:12px; padding:12px 16px;
+    background:var(--panel); border-bottom:1px solid var(--line);
+  }
+  header h1{font-size:20px; margin:0; font-weight:700}
+  header .sub{font-size:12px; color:var(--muted)}
+  .spacer{flex:1}
+  .dot{width:9px;height:9px;border-radius:50%;background:#c9d2d9;display:inline-block;margin-inline-end:5px}
+  .dot.ok{background:#3aa981}
+  .dot.bad{background:#d1684c}
+  nav{display:flex; gap:6px}
+  nav button{
+    border:1px solid var(--line); background:var(--panel); color:var(--ink);
+    padding:7px 12px; border-radius:999px; font-size:13px; cursor:pointer;
+  }
+  nav button.active{background:var(--accent); color:#fff; border-color:var(--accent)}
+  main{flex:1; min-height:0; display:flex; flex-direction:column}
+  section.view{flex:1; min-height:0; display:none; flex-direction:column}
+  section.view.active{display:flex}
+
+  /* Chat */
+  #messages{
+    flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:10px;
+    max-width:820px; width:100%; margin:0 auto;
+  }
+  .msg{max-width:78%; padding:10px 14px; border-radius:16px; line-height:1.7; white-space:pre-wrap; font-size:15px}
+  .msg.user{align-self:flex-start; background:var(--user); color:var(--user-ink); border-end-start-radius:4px}
+  .msg.assistant{align-self:flex-end; background:var(--panel); border:1px solid var(--line); border-end-end-radius:4px}
+  .msg.error{align-self:center; background:var(--warn-soft); color:var(--warn); border:1px solid #f0c9bd; font-size:13px}
+  .msg.typing{color:var(--muted); font-style:italic}
+  .resources{
+    align-self:flex-end; max-width:78%; background:var(--warn-soft); border:1px solid #f0c9bd;
+    color:var(--warn); border-radius:12px; padding:10px 14px; font-size:13px; line-height:1.8;
+  }
+  .resources b{display:block; margin-bottom:4px}
+  form#chatForm{
+    display:flex; gap:8px; padding:10px 12px; background:var(--panel);
+    border-top:1px solid var(--line);
+  }
+  #chatForm textarea{
+    flex:1; resize:none; border:1px solid var(--line); border-radius:14px; padding:10px 12px;
+    font:inherit; font-size:15px; max-height:120px; background:#fff; color:var(--ink);
+  }
+  #chatForm button{
+    border:0; background:var(--accent); color:#fff; border-radius:14px; padding:0 18px;
+    font-size:15px; cursor:pointer; font-weight:600;
+  }
+  #chatForm button:disabled{opacity:.5; cursor:default}
+
+  /* Panels */
+  .panel{max-width:820px; width:100%; margin:0 auto; padding:16px; overflow-y:auto}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:14px 16px; margin-bottom:12px}
+  .card h2{font-size:15px; margin:0 0 10px}
+  .muted{color:var(--muted); font-size:13px}
+  .mood-row{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px}
+  .mood-row button{
+    width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:14px;
+  }
+  .mood-row button.sel{background:var(--accent);color:#fff;border-color:var(--accent)}
+  input[type=text],input[type=password],select{
+    border:1px solid var(--line); border-radius:10px; padding:8px 10px; font:inherit; font-size:14px; background:#fff; color:var(--ink);
+  }
+  .seg{display:flex; gap:6px; flex-wrap:wrap}
+  .seg button{border:1px solid var(--line); background:#fff; color:var(--ink); padding:8px 14px; border-radius:999px; font:inherit; font-size:13px; cursor:pointer}
+  .seg button.active{background:var(--accent); color:#fff; border-color:var(--accent)}
+  .test-ok{background:var(--accent-soft); color:var(--accent); border:1px solid #b9ddd5; border-radius:12px; padding:10px 12px; font-size:13px; line-height:1.7}
+  .test-err{background:var(--warn-soft); color:var(--warn); border:1px solid #f0c9bd; border-radius:12px; padding:10px 12px; font-size:13px; line-height:1.7; word-break:break-word}
+  code{background:#f0ece4; border-radius:6px; padding:1px 6px; font-size:12.5px; direction:ltr; display:inline-block}
+  .chan-box{border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:10px; background:#fff}
+  .chan-head{display:flex; align-items:center; gap:8px; font-size:14px; cursor:pointer; font-weight:600}
+  .chan-head input{accent-color:var(--accent); width:16px; height:16px}
+  .chan-body{margin-top:10px; display:none}
+  .chan-body.open{display:block}
+  .chan-body .row{margin-bottom:8px}
+  pre.report-preview{white-space:pre-wrap; background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px; font-size:13px; line-height:1.8; max-height:380px; overflow:auto; font-family:inherit; margin:10px 0 0}
+  .fact{display:flex; align-items:flex-start; gap:8px; padding:8px 0; border-bottom:1px dashed var(--line)}
+  .fact:last-child{border-bottom:0}
+  .fact .body{flex:1; font-size:14px; line-height:1.6}
+  .fact .meta{font-size:11px; color:var(--muted); margin-top:2px}
+  .fact button{border:0; background:transparent; color:var(--warn); cursor:pointer; font-size:12px}
+  .chips{display:flex; gap:6px; flex-wrap:wrap}
+  .chip{font-size:11px; padding:2px 8px; border-radius:999px; background:var(--accent-soft); color:var(--accent)}
+  .chip.inferred{background:#eef0f3; color:#5b6672}
+  .empty{color:var(--muted); font-size:13px; padding:6px 0}
+  .mood-log{display:flex; gap:4px; align-items:flex-end; height:70px; margin-top:8px}
+  .mood-log .bar{flex:1; max-width:18px; background:var(--accent); border-radius:4px 4px 0 0; min-height:3px; opacity:.85}
+  .row{display:flex; gap:8px; align-items:center}
+  .row > input[type=text]{flex:1}
+  .btn{border:0;background:var(--accent);color:#fff;border-radius:10px;padding:8px 14px;font:inherit;font-size:13px;cursor:pointer}
+  .btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+
+  /* Assessments */
+  .assess-card{display:flex; gap:12px; align-items:center; padding:13px 14px; border:1px solid var(--line); border-radius:14px; margin-bottom:10px; background:var(--panel); cursor:pointer; transition:border-color .15s, box-shadow .15s}
+  .assess-card:hover{border-color:var(--accent); box-shadow:0 2px 10px rgba(47,125,109,.08)}
+  .assess-card .ic{font-size:26px; line-height:1}
+  .assess-card .info{flex:1; min-width:0}
+  .assess-card .info b{font-size:15px}
+  .assess-card .info p{margin:3px 0 0; font-size:12.5px; color:var(--muted); line-height:1.6}
+  .assess-card .go{color:var(--accent); font-size:13px; font-weight:600; white-space:nowrap}
+  .q-progress{height:6px; background:#ece8e1; border-radius:4px; overflow:hidden; margin:10px 0 4px}
+  .q-progress > i{display:block; height:100%; background:var(--accent); transition:width .25s; border-radius:4px}
+  .q-text{font-size:17px; margin:14px 0 14px; line-height:1.8; font-weight:600}
+  .opt{display:block; width:100%; text-align:right; padding:11px 14px; margin-bottom:8px; border:1px solid var(--line); border-radius:12px; background:#fff; font:inherit; font-size:14.5px; cursor:pointer; color:var(--ink)}
+  .opt:hover, .opt.sel{border-color:var(--accent); background:var(--accent-soft)}
+  .opt input[type=checkbox]{margin-left:8px; accent-color:var(--accent)}
+  .score-big{font-size:36px; font-weight:800; color:var(--accent); line-height:1.2; margin:4px 0}
+  .badge{display:inline-block; padding:3px 12px; border-radius:999px; font-size:12.5px; background:var(--accent-soft); color:var(--accent); font-weight:600}
+  .badge.warn{background:var(--warn-soft); color:var(--warn)}
+
+  /* Life: people / feel / habits / journal */
+  .subtabs{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px}
+  .subtabs button{border:1px solid var(--line); background:var(--panel); color:var(--ink); padding:7px 12px; border-radius:999px; font-size:13px; cursor:pointer}
+  .subtabs button.active{background:var(--accent); color:#fff; border-color:var(--accent)}
+  .life-pane{display:none}
+  .life-pane.active{display:block}
+  .item-row{display:flex; align-items:flex-start; gap:8px; padding:8px 0; border-bottom:1px dashed var(--line); font-size:14px; line-height:1.6}
+  .item-row:last-child{border-bottom:0}
+  .item-row .grow{flex:1; min-width:0}
+  .mini{border:1px solid var(--line); background:#fff; border-radius:8px; padding:5px 10px; font:inherit; font-size:12px; cursor:pointer; color:var(--ink); white-space:nowrap}
+  .mini.primary{background:var(--accent); color:#fff; border-color:var(--accent)}
+  .mini.danger{color:var(--warn)}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  textarea.journal{width:100%; min-height:90px; border:1px solid var(--line); border-radius:12px; padding:10px 12px; font:inherit; font-size:14px; resize:vertical; background:#fff; color:var(--ink); box-sizing:border-box}
+  details summary{cursor:pointer; font-size:14px; padding:4px 0}
+  #quickLogBtn{border:1px solid var(--line) !important; background:#fff !important; color:var(--accent) !important; font-size:20px; padding:0 12px}
+  .sheet-back{position:fixed; inset:0; background:rgba(20,30,40,.35); display:none; align-items:flex-end; justify-content:center; z-index:50}
+  .sheet-back.open{display:flex}
+  .sheet{background:var(--panel); border-radius:18px 18px 0 0; width:100%; max-width:560px; max-height:80vh; overflow-y:auto; padding:14px 16px 20px; box-shadow:0 -8px 30px rgba(0,0,0,.15)}
+  .sheet h3{margin:0 0 10px; font-size:16px}
+  .chipbtn{border:1px solid var(--line); background:#fff; border-radius:999px; padding:7px 12px; font:inherit; font-size:13px; cursor:pointer; margin:0 0 8px 8px; color:var(--ink)}
+  .chipbtn:hover{border-color:var(--accent); background:var(--accent-soft)}
+  .toast{position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 18px; border-radius:999px; font-size:13px; opacity:0; transition:opacity .3s; z-index:60; pointer-events:none}
+  .toast.show{opacity:1}
+  @media (max-width:600px){
+    .grid2{grid-template-columns:1fr}
+    header h1{font-size:17px}
+    .msg{max-width:88%}
+    nav button{padding:6px 9px; font-size:12px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>رفيق</h1>
+    <div class="sub"><span id="statusDot" class="dot"></span><span id="statusText">جاري الفحص...</span></div>
+  </div>
+  <div class="spacer"></div>
+  <nav>
+    <button data-view="chat" class="active">المحادثة</button>
+    <button data-view="assess">التقييم</button>
+    <button data-view="life">حياتي</button>
+    <button data-view="mood">المزاج</button>
+    <button data-view="memory">الذاكرة</button>
+    <button data-view="settings">الإعدادات</button>
+  </nav>
+</header>
+
+<main>
+  <section id="view-chat" class="view active">
+    <div id="messages"></div>
+    <form id="chatForm">
+      <button id="quickLogBtn" type="button" title="سجّل حاجة ضايقتك أو فرّحتك">＋</button>
+      <textarea id="input" rows="1" placeholder="اكتب اللي في بالك..."></textarea>
+      <button id="sendBtn" type="submit">إرسال</button>
+    </form>
+  </section>
+
+  <section id="view-assess" class="view">
+    <div class="panel">
+      <div id="assessHome">
+        <div class="card">
+          <h2>تقييم نفسي مبدئي</h2>
+          <p class="muted" id="assessDisclaimer"></p>
+        </div>
+        <div id="assessCards"></div>
+        <div class="card">
+          <h2>آخر النتائج</h2>
+          <div id="assessHistory"></div>
+        </div>
+      </div>
+
+      <div id="assessQuiz" style="display:none">
+        <div class="card">
+          <div class="muted" id="quizTitle"></div>
+          <div class="q-progress"><i id="quizProgressBar" style="width:0%"></i></div>
+          <div class="muted" id="quizCounter"></div>
+          <div class="q-text" id="quizQuestion"></div>
+          <div id="quizOptions"></div>
+          <button class="btn ghost" id="quizBack" type="button" style="display:none">السابق</button>
+        </div>
+        <p class="muted" id="quizDisclaimer" style="padding:0 6px"></p>
+      </div>
+
+      <div id="assessResult" style="display:none">
+        <div id="resultBody"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-life" class="view">
+    <div class="panel">
+      <div class="subtabs" id="lifeSubtabs">
+        <button data-tab="people" class="active">الأشخاص</button>
+        <button data-tab="feel">ضايقني / فرّحني</button>
+        <button data-tab="habits">العادات</button>
+        <button data-tab="journal">اليومية</button>
+        <button data-tab="messages">📩 الرسائل <span id="msgBadge" class="badge warn" style="display:none"></span></button>
+      </div>
+
+      <div id="life-people" class="life-pane active">
+        <div class="card">
+          <h2>أشخاص في حياتي</h2>
+          <p class="muted">أضف الناس المهمين في حياتك — رفيق هيتعرف عليهم ويتكلم عنهم معاك.</p>
+          <div class="row" style="margin-bottom:8px">
+            <input type="text" id="personName" placeholder="الاسم" maxlength="100">
+            <input type="text" id="personRel" placeholder="العلاقة (أخ، صديق...)" maxlength="100" style="max-width:170px">
+          </div>
+          <div class="row" style="margin-bottom:8px">
+            <input type="text" id="personNotes" placeholder="تفاصيل عنه (اختياري)" maxlength="1000">
+            <button class="btn" id="addPerson">أضف</button>
+          </div>
+          <div id="peopleList"></div>
+        </div>
+      </div>
+
+      <div id="life-feel" class="life-pane">
+        <div class="grid2">
+          <div class="card">
+            <h2>حاجات بتضايقني</h2>
+            <div class="row" style="margin-bottom:8px">
+              <input type="text" id="annoyNew" placeholder="زي: الزحمة، صوت عالي..." maxlength="120">
+              <button class="btn" onclick="addLifeItem('annoy')">أضف</button>
+            </div>
+            <div id="annoyList"></div>
+          </div>
+          <div class="card">
+            <h2>حاجات بتفرّحني</h2>
+            <div class="row" style="margin-bottom:8px">
+              <input type="text" id="joyNew" placeholder="زي: قهوة الصبح، المشي..." maxlength="120">
+              <button class="btn" onclick="addLifeItem('joy')">أضف</button>
+            </div>
+            <div id="joyList"></div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>آخر اللي حصل</h2>
+          <div id="lifeLogs"></div>
+        </div>
+      </div>
+
+      <div id="life-habits" class="life-pane">
+        <div class="card">
+          <h2>عاداتي</h2>
+          <p class="muted">تابع عاداتك الحلوة والوحشة. للعادة الوحشة اكتب خطة صغيرة للتعامل معاها، وسجّل بصدق من غير لوم.</p>
+          <div class="row" style="margin-bottom:8px">
+            <input type="text" id="habitName" placeholder="اسم العادة" maxlength="120">
+            <select id="habitKind">
+              <option value="good">عادة حلوة</option>
+              <option value="bad">عادة وحشة</option>
+            </select>
+          </div>
+          <div class="row" style="margin-bottom:8px">
+            <input type="text" id="habitPlan" placeholder="خطة صغيرة (اختياري)" maxlength="600">
+            <button class="btn" id="addHabit">أضف</button>
+          </div>
+          <div id="habitsList"></div>
+        </div>
+        <div class="card" id="habitGuide"></div>
+        <div class="card" id="allenCarrGuide"></div>
+      </div>
+
+      <div id="life-journal" class="life-pane">
+        <div class="card">
+          <h2>اليومية</h2>
+          <p class="muted">اكتب رسالة لنفسك، أو رسالة لشخص من أشخاصك.</p>
+          <div class="row" style="margin-bottom:8px">
+            <select id="journalKind">
+              <option value="self">رسالة لنفسي</option>
+              <option value="person">رسالة لشخص</option>
+            </select>
+            <select id="journalPerson" style="display:none"></select>
+          </div>
+          <textarea class="journal" id="journalText" placeholder="اكتب هنا..." maxlength="4000"></textarea>
+          <div style="margin-top:8px"><button class="btn" id="addJournal">احفظ الرسالة</button></div>
+        </div>
+        <div class="card">
+          <h2>آخر الرسايل</h2>
+          <div id="journalList"></div>
+        </div>
+      </div>
+
+      <div id="life-messages" class="life-pane">
+        <div class="card">
+          <h2>📩 سيب رسالة</h2>
+          <p class="muted">أي حد قريب منك (زي أخوك أو صاحبك) يقدر يكتب من هنا: إما رسالة تظهرلك إنت، أو رسالة لرفيق ويرد عليه.</p>
+          <div class="row" style="margin-bottom:8px; flex-wrap:wrap">
+            <label class="muted" for="msgSender">مين اللي بيكتب؟</label>
+            <select id="msgSender"></select>
+            <input type="text" id="msgSenderOther" placeholder="أو اكتب اسم تاني" maxlength="80" style="max-width:180px">
+          </div>
+          <div class="row" style="margin-bottom:8px; flex-wrap:wrap">
+            <label class="muted" for="msgRecipient">الرسالة لمين؟</label>
+            <select id="msgRecipient">
+              <option value="me">لصاحب الحساب (تظهر في «الرسائل اللي وصلت»)</option>
+              <option value="rafiq">لرفيق (هيرد عليك)</option>
+            </select>
+          </div>
+          <textarea class="journal" id="msgContent" placeholder="اكتب رسالتك هنا..." maxlength="4000"></textarea>
+          <div style="margin-top:8px"><button class="btn" id="sendGuestMsg">ابعت الرسالة</button></div>
+          <div id="msgReplyBox" style="margin-top:10px"></div>
+        </div>
+        <div class="card">
+          <h2>الرسائل اللي وصلت</h2>
+          <div id="messagesList"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-mood" class="view">
+    <div class="panel">
+      <div class="card">
+        <h2>إزاي مزاجك النهارده؟</h2>
+        <div class="mood-row" id="moodRow"></div>
+        <div class="row">
+          <input type="text" id="moodNote" placeholder="ملاحظة قصيرة (اختياري)" maxlength="500">
+          <button class="btn" id="moodSave">سجّل</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>آخر التسجيلات</h2>
+        <div id="moodList" class="empty">لسه مفيش تسجيلات</div>
+        <div class="mood-log" id="moodLog"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-memory" class="view">
+    <div class="panel">
+      <div class="card">
+        <h2>الملف الشخصي</h2>
+        <p class="muted">دي المعلومات اللي رفيق فاكرها عنك. تقدر تحذف أي حاجة أو تعدّلها أو تضيف بنفسك.</p>
+        <div class="row" style="margin-bottom:8px">
+          <input type="text" id="newFact" placeholder="أضف معلومة عن نفسك..." maxlength="300">
+          <select id="newFactCat">
+            <option value="other">عام</option>
+            <option value="stressor">ضغط</option>
+            <option value="trait">سمة</option>
+            <option value="coping">حاجة بتريّحك</option>
+            <option value="goal">هدف</option>
+            <option value="relationship">علاقة</option>
+            <option value="preference">تفضيل</option>
+            <option value="context">سياق</option>
+          </select>
+          <button class="btn" id="addFact">أضف</button>
+        </div>
+        <div id="factList"></div>
+      </div>
+      <div class="card">
+        <h2>المحادثة</h2>
+        <button class="btn ghost" id="resetChat">مسح كل رسايل المحادثة</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-settings" class="view">
+    <div class="panel">
+      <div class="card">
+        <h2>الموديل المستخدم</h2>
+        <p class="muted" id="llmCurrent">جاري التحميل...</p>
+        <div class="seg" id="providerSeg">
+          <button type="button" data-provider="ollama" class="active">محلي (Ollama)</button>
+          <button type="button" data-provider="api">API سحابي (Gemini وغيره)</button>
+        </div>
+        <p class="muted" id="llmPrivacy" style="margin-top:10px"></p>
+      </div>
+
+      <div class="card" id="ollamaCard">
+        <h2>الموديل المحلي (Ollama)</h2>
+        <p class="muted">بيشتغل على جهازك وبياناتك ما بتخرجش منه، بس على الـ CPU ممكن يكون بطيء. لو عندك أكتر من موديل مثبّت اختار الأسرع/الأصغر.</p>
+        <div class="row" style="margin-bottom:8px">
+          <input type="text" id="ollamaUrl" placeholder="http://127.0.0.1:11434" maxlength="300" dir="ltr">
+          <button class="mini" type="button" id="refreshOllama">تحديث القائمة</button>
+        </div>
+        <div class="row" style="margin-bottom:8px">
+          <select id="ollamaModel" style="flex:1"></select>
+        </div>
+        <div class="muted" id="ollamaInfo" style="margin-bottom:8px"></div>
+        <div class="row" style="margin-bottom:4px">
+          <label class="muted" for="numGpu">تشغيل على كارت الشاشة (num_gpu):</label>
+          <input type="text" id="numGpu" value="0" style="max-width:70px" dir="ltr">
+        </div>
+        <details style="margin-top:8px"><summary>الموديل المحلي بطيء أوي؟</summary>
+          <p class="muted">الموديل 9B على الـ CPU بياخد حوالي 40–80 ثانية للرد. حلّين:</p>
+          <p class="muted">1) نزّل موديل محلي أصغر (مثلاً 3B) من التيرمنال: <code>ollama pull qwen2.5:3b</code> وبعدين اضغط «تحديث القائمة» واختاره — أسرع بكتير على الـ CPU.</p>
+          <p class="muted">2) أو بدّل لـ API سحابي زي Gemini من فوق — أسرع وأذكى، بس رسايلك بتخرج من جهازك.</p>
+        </details>
+      </div>
+
+      <div class="card" id="apiCard">
+        <h2>API سحابي (Gemini أو غيره)</h2>
+        <p class="muted" style="color:var(--warn)">⚠️ لو اخترت API سحابي، رسايلك (وملخص ذاكرتك) هتتبعت للشركة المزوّدة. للخصوصية الكاملة استخدم Ollama المحلي.</p>
+        <div class="row" style="margin-bottom:8px; flex-wrap:wrap">
+          <label class="muted" for="apiPreset">المزوّد:</label>
+          <select id="apiPreset" style="flex:1"></select>
+        </div>
+        <p class="muted" id="presetNote" style="margin:0 0 8px"></p>
+        <div class="row" style="margin-bottom:8px">
+          <input type="text" id="apiBase" placeholder="Base URL — مثال: https://generativelanguage.googleapis.com/v1beta/openai" maxlength="300" dir="ltr" style="flex:1">
+        </div>
+        <div class="row" style="margin-bottom:4px">
+          <input type="password" id="apiKey" placeholder="API Key" maxlength="500" dir="ltr" autocomplete="off" style="flex:1">
+        </div>
+        <div class="muted" id="keyHint" style="margin-bottom:8px"></div>
+        <div class="row" style="margin-bottom:4px">
+          <input type="text" id="apiModel" placeholder="اسم الموديل — مثال: gemini-2.5-flash-lite" list="apiModelList" maxlength="120" dir="ltr" style="flex:1">
+          <datalist id="apiModelList"></datalist>
+          <button class="mini" type="button" id="fetchModels">جيب الموديلات</button>
+        </div>
+        <div class="muted" id="modelsInfo"></div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="margin-bottom:8px">
+          <label class="muted" for="llmTimeout">مهلة الرد (ثانية):</label>
+          <input type="text" id="llmTimeout" value="180" style="max-width:80px" dir="ltr">
+        </div>
+        <div class="row" style="flex-wrap:wrap">
+          <button class="btn" type="button" id="saveLLM">حفظ الإعدادات</button>
+          <button class="btn ghost" type="button" id="testLLM">اختبار الاتصال</button>
+        </div>
+        <div id="llmTestResult" style="margin-top:10px"></div>
+        <p class="muted" style="margin:10px 0 0">المفتاح بيتخزن محليًا في قاعدة البيانات على جهازك (<code>rafiq.db</code>) ومش بيظهر تاني في الواجهة.</p>
+      </div>
+
+      <div class="card" id="reportCard">
+        <h2>📬 تقرير الحالة الدوري</h2>
+        <p class="muted">رفيق يبعتلك ملخص دوري عن حالتك (المزاج، التقييمات، العادات، الأحداث، اليومية) على إيميلك أو Telegram أو ntfy أو أي Webhook. تقدر كمان تبعت التقرير دلوقتي في أي وقت.</p>
+
+        <div class="row" style="margin-bottom:8px; flex-wrap:wrap">
+          <label style="font-size:14px"><input type="checkbox" id="reportEnabled" style="accent-color:var(--accent); width:16px; height:16px"> فعّل الإرسال التلقائي</label>
+        </div>
+        <div class="row" style="margin-bottom:8px; flex-wrap:wrap">
+          <label class="muted" for="reportFreq">التكرار:</label>
+          <select id="reportFreq">
+            <option value="daily">يومي</option>
+            <option value="weekly">أسبوعي</option>
+          </select>
+          <span id="reportWeekdayWrap" style="display:none">
+            <label class="muted" for="reportWeekday">اليوم:</label>
+            <select id="reportWeekday"></select>
+          </span>
+          <label class="muted" for="reportTime">الساعة:</label>
+          <input type="text" id="reportTime" value="20:00" placeholder="20:00" style="max-width:80px" dir="ltr">
+        </div>
+        <div class="row" style="margin-bottom:12px; flex-wrap:wrap">
+          <label class="muted" for="reportDays">الفترة (أيام):</label>
+          <input type="text" id="reportDays" value="7" style="max-width:70px" dir="ltr">
+          <span class="muted">(آخر كام يوم يدخلوا في التقرير)</span>
+        </div>
+
+        <div class="chan-box">
+          <label class="chan-head"><input type="checkbox" id="chEmail"> 📧 إيميل (Gmail أو أي SMTP)</label>
+          <div class="chan-body" id="chEmailBody">
+            <p class="muted" id="helpGmail" style="margin:0 0 8px"></p>
+            <div class="row">
+              <input type="text" id="repEmailUser" placeholder="إيميل Gmail بتاعك — example@gmail.com" maxlength="200" dir="ltr">
+            </div>
+            <div class="row">
+              <input type="password" id="repEmailPass" placeholder="App Password" maxlength="300" dir="ltr" autocomplete="off">
+            </div>
+            <div class="row">
+              <input type="text" id="repEmailTo" placeholder="المستلم (سيبه فاضي = نفس إيميلك)" maxlength="200" dir="ltr">
+            </div>
+            <div class="row">
+              <input type="text" id="repSmtpHost" placeholder="smtp.gmail.com" maxlength="200" dir="ltr" style="max-width:220px">
+              <input type="text" id="repSmtpPort" placeholder="465" maxlength="6" dir="ltr" style="max-width:80px">
+            </div>
+          </div>
+        </div>
+
+        <div class="chan-box">
+          <label class="chan-head"><input type="checkbox" id="chResend"> 📨 إيميل Resend (عبر HTTPS — للاستضافة اللي بتحجب Gmail SMTP)</label>
+          <div class="chan-body" id="chResendBody">
+            <p class="muted" id="helpResend" style="margin:0 0 8px"></p>
+            <div class="row">
+              <input type="password" id="repResendKey" placeholder="Resend API Key (re_...)" maxlength="300" dir="ltr" autocomplete="off">
+            </div>
+            <div class="row">
+              <input type="text" id="repResendFrom" placeholder="onboarding@resend.dev" maxlength="200" dir="ltr">
+            </div>
+            <div class="row">
+              <input type="text" id="repResendTo" placeholder="المستلم (سيبه فاضي = نفس إيميلك)" maxlength="200" dir="ltr">
+            </div>
+          </div>
+        </div>
+
+        <div class="chan-box">
+          <label class="chan-head"><input type="checkbox" id="chTelegram"> ✈️ Telegram</label>
+          <div class="chan-body" id="chTelegramBody">
+            <p class="muted" id="helpTelegram" style="margin:0 0 8px"></p>
+            <div class="row">
+              <input type="password" id="repTgToken" placeholder="Bot Token" maxlength="300" dir="ltr" autocomplete="off">
+            </div>
+            <div class="row">
+              <input type="text" id="repTgChat" placeholder="Chat ID" maxlength="100" dir="ltr">
+            </div>
+          </div>
+        </div>
+
+        <div class="chan-box">
+          <label class="chan-head"><input type="checkbox" id="chNtfy"> 🔔 ntfy (إشعار على الموبايل من غير حساب)</label>
+          <div class="chan-body" id="chNtfyBody">
+            <p class="muted" id="helpNtfy" style="margin:0 0 8px"></p>
+            <div class="row">
+              <input type="text" id="repNtfyTopic" placeholder="اسم الـ topic — مثال: rafiq-ahmed-2026" maxlength="100" dir="ltr">
+            </div>
+            <div class="row">
+              <input type="text" id="repNtfyServer" placeholder="https://ntfy.sh" maxlength="300" dir="ltr">
+            </div>
+          </div>
+        </div>
+
+        <div class="chan-box">
+          <label class="chan-head"><input type="checkbox" id="chWebhook"> 🔗 Webhook (أي رابط)</label>
+          <div class="chan-body" id="chWebhookBody">
+            <p class="muted" id="helpWebhook" style="margin:0 0 8px"></p>
+            <div class="row">
+              <input type="text" id="repWebhookUrl" placeholder="https://example.com/webhook" maxlength="500" dir="ltr">
+            </div>
+          </div>
+        </div>
+
+        <div class="row" style="flex-wrap:wrap; margin-top:4px">
+          <button class="btn" type="button" id="saveReport">حفظ إعدادات التقرير</button>
+          <button class="btn ghost" type="button" id="previewReport">اعرض التقرير</button>
+          <button class="btn ghost" type="button" id="sendReportNow">ابعت التقرير دلوقتي</button>
+        </div>
+        <div id="reportResult" style="margin-top:10px"></div>
+        <p class="muted" id="reportState" style="margin:10px 0 0"></p>
+        <pre class="report-preview" id="reportPreview" style="display:none"></pre>
+      </div>
+
+      <div class="card" id="accessCard" style="display:none">
+        <h2>🔐 الوصول والتسجيل</h2>
+        <p class="muted" id="accessStatus"></p>
+        <div id="guestLinkWrap" style="display:none">
+          <p class="muted" style="margin:0 0 6px">رابط الضيوف (ابعته لأخوك أو صاحبك عشان يسيبلك رسالة من موبايله من غير ما يشوف بياناتك):</p>
+          <div class="row">
+            <input type="text" id="guestLinkInput" readonly dir="ltr" style="flex:1">
+            <button class="btn" type="button" id="copyGuestLink">نسخ</button>
+          </div>
+        </div>
+        <div style="margin-top:10px" id="logoutWrap"><button class="btn ghost" type="button" id="logoutBtn">تسجيل الخروج</button></div>
+        <div class="row" style="margin-top:12px; flex-wrap:wrap">
+          <a class="btn ghost" href="/api/backup" style="text-decoration:none; display:inline-block">⬇️ تحميل نسخة احتياطية</a>
+          <label class="btn ghost" style="cursor:pointer; margin:0">⬆️ استرجاع نسخة<input type="file" id="restoreFile" accept=".db" style="display:none"></label>
+        </div>
+        <p class="muted" style="margin:8px 0 0">النسخة الاحتياطية فيها كل بياناتك (المحادثات والذاكرة والإعدادات) — خليها في مكان آمن ومتشاركهاش.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="sheet-back" id="quickSheet">
+  <div class="sheet">
+    <h3>سجّل اللي حصل دلوقتي</h3>
+    <div class="muted" style="margin-bottom:6px">حاجة ضايقتك؟</div>
+    <div id="qlAnnoy"></div>
+    <div class="row" style="margin:6px 0 14px">
+      <input type="text" id="qlAnnoyNew" placeholder="اكتب حاجة ضايقتك..." maxlength="120">
+      <button class="btn" onclick="quickLogNew('annoy')">سجّل</button>
+    </div>
+    <div class="muted" style="margin-bottom:6px">حاجة فرّحتك؟</div>
+    <div id="qlJoy"></div>
+    <div class="row" style="margin:6px 0 14px">
+      <input type="text" id="qlJoyNew" placeholder="اكتب حاجة فرّحتك..." maxlength="120">
+      <button class="btn" onclick="quickLogNew('joy')">سجّل</button>
+    </div>
+    <button class="btn ghost" onclick="closeQuickSheet()" style="width:100%">إغلاق</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const CAT_NAMES = {stressor:"ضغط", trait:"سمة", coping:"بريّحك", goal:"هدف", relationship:"علاقة", preference:"تفضيل", context:"سياق", other:"عام"};
+let moodSel = null;
+
+async function api(path, opts={}){
+  const res = await fetch(path, Object.assign({headers:{"Content-Type":"application/json"}}, opts));
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(data.detail || ("خطأ " + res.status));
+  return data;
+}
+
+/* ---------- status ---------- */
+async function checkHealth(){
+  try{
+    const h = await api("/api/health");
+    const label = (h.provider_label ? h.provider_label + " · " : "") + h.model;
+    $("#statusDot").className = "dot " + (h.llm_available ? "ok" : "bad");
+    $("#statusText").textContent = h.llm_available ? ("جاهز — " + label) : ("الموديل مش جاهز — " + label);
+  }catch(e){
+    $("#statusDot").className = "dot bad";
+    $("#statusText").textContent = "السيرفر مش شغال";
+  }
+}
+
+/* ---------- settings: model / provider ---------- */
+let llmSettings = null;
+let llmProvider = "ollama";
+
+function showProvider(p){
+  llmProvider = p;
+  document.querySelectorAll("#providerSeg button").forEach(b=>b.classList.toggle("active", b.dataset.provider===p));
+  $("#ollamaCard").style.display = p === "ollama" ? "" : "none";
+  $("#apiCard").style.display = p === "api" ? "" : "none";
+}
+
+function fillPreset(presetKey, keepValues){
+  const p = (llmSettings && llmSettings.presets && llmSettings.presets[presetKey]) || {};
+  $("#presetNote").textContent = p.note || "";
+  if(!keepValues || !$("#apiBase").value) $("#apiBase").value = p.base || "";
+  $("#apiModelList").innerHTML = (p.models || []).map(m=>`<option value="${escapeHtml(m)}">`).join("");
+  if(!keepValues || !$("#apiModel").value) $("#apiModel").value = (p.models && p.models[0]) || "";
+  const kh = $("#keyHint");
+  if(p.key_url){
+    kh.innerHTML = `مش عندك مفتاح؟ هاته من <a href="${p.key_url}" target="_blank" rel="noopener">${escapeHtml(p.key_url)}</a>` + (p.free_tier ? " — فيه طبقة مجانية." : "");
+  }else{
+    kh.textContent = "";
+  }
+}
+
+async function loadOllamaModels(url, selected){
+  const info = $("#ollamaInfo");
+  const sel = $("#ollamaModel");
+  info.textContent = "بجيب الموديلات المثبتة...";
+  try{
+    const q = url ? ("?url=" + encodeURIComponent(url)) : "";
+    const data = await api("/api/settings/ollama/models" + q);
+    const models = data.models || [];
+    sel.innerHTML = models.length
+      ? models.map(m=>`<option value="${escapeHtml(m.name)}">${escapeHtml(m.name)} — ${escapeHtml(m.parameter_size || "")} ${m.size_gb ? "(" + m.size_gb + " GB)" : ""}</option>`).join("")
+      : `<option value="">مفيش موديلات مثبتة</option>`;
+    if(selected && models.some(m=>m.name === selected)) sel.value = selected;
+    const cur = models.find(m=>m.name === sel.value);
+    if(cur){
+      const big = parseFloat(cur.parameter_size) >= 7;
+      info.textContent = `المختار: ${cur.name} — ${cur.parameter_size} ${cur.quantization || ""} — ${cur.size_gb} GB` + (big ? " ⚠️ كبير على الـ CPU، ممكن يكون بطيء" : "");
+    }else{
+      info.textContent = "مفيش موديلات — نزّل واحد من التيرمنال: ollama pull qwen2.5:3b";
+    }
+  }catch(e){
+    if(selected && !sel.options.length) sel.innerHTML = `<option value="${escapeHtml(selected)}">${escapeHtml(selected)}</option>`;
+    if(selected && sel.value !== selected) sel.innerHTML = `<option value="${escapeHtml(selected)}">${escapeHtml(selected)}</option>`;
+    info.textContent = e.message;
+  }
+}
+
+async function loadLLMSettings(){
+  try{
+    const data = await api("/api/settings/llm");
+    llmSettings = data;
+    const c = data.config;
+    const sel = $("#apiPreset");
+    sel.innerHTML = Object.entries(data.presets || {}).map(([k,v])=>`<option value="${k}">${escapeHtml(v.label)}</option>`).join("");
+    sel.value = c.api_preset || "custom";
+    $("#ollamaUrl").value = c.ollama_url || "";
+    $("#numGpu").value = c.num_gpu ?? 0;
+    $("#llmTimeout").value = c.timeout ?? 180;
+    $("#apiBase").value = c.api_base || "";
+    $("#apiModel").value = c.api_model || "";
+    $("#apiKey").value = "";
+    $("#apiKey").placeholder = c.has_api_key
+      ? ("محفوظ: " + c.api_key + " — سيبها فاضية لو مش عايز تغيّرها")
+      : "اكتب الـ API Key";
+    $("#llmPrivacy").textContent = data.privacy_note || "";
+    fillPreset(sel.value, true);
+    showProvider(c.provider);
+    $("#llmCurrent").textContent = `الموديل الحالي: ${c.provider_label} — ${c.model}` + (data.llm_available ? " ✅ جاهز" : " ⚠️ مش جاهز");
+    loadOllamaModels(c.ollama_url, c.ollama_model);
+  }catch(e){
+    $("#llmCurrent").textContent = "مش قادر أحمّل الإعدادات: " + e.message;
+  }
+}
+
+function collectLLMForm(){
+  const saved = (llmSettings && llmSettings.config) || {};
+  const ollamaModel = $("#ollamaModel").value || saved.ollama_model || "";
+  return {
+    provider: llmProvider,
+    ollama_url: $("#ollamaUrl").value.trim(),
+    ollama_model: ollamaModel,
+    num_gpu: parseInt($("#numGpu").value || "0", 10) || 0,
+    api_preset: $("#apiPreset").value,
+    api_base: $("#apiBase").value.trim(),
+    api_key: $("#apiKey").value.trim(),
+    api_model: $("#apiModel").value.trim(),
+    timeout: parseInt($("#llmTimeout").value || "180", 10) || 180,
+  };
+}
+
+document.querySelectorAll("#providerSeg button").forEach(b => b.addEventListener("click", () => showProvider(b.dataset.provider)));
+$("#apiPreset").addEventListener("change", function(){ fillPreset(this.value, false); });
+$("#refreshOllama").addEventListener("click", () => loadOllamaModels($("#ollamaUrl").value.trim(), $("#ollamaModel").value));
+
+$("#saveLLM").addEventListener("click", async () => {
+  try{
+    const res = await api("/api/settings/llm", {method:"PUT", body: JSON.stringify(collectLLMForm())});
+    $("#apiKey").value = "";
+    toast("اتحفظ ✓");
+    await loadLLMSettings();
+    checkHealth();
+    if(res && res.llm_available === false){
+      $("#llmTestResult").innerHTML = `<div class="test-err">الإعدادات اتحفظت، بس الموديل مش جاهز دلوقتي — جرّب «اختبار الاتصال».</div>`;
+    }else{
+      $("#llmTestResult").innerHTML = "";
+    }
+  }catch(e){ alert(e.message); }
+});
+
+$("#testLLM").addEventListener("click", async () => {
+  const box = $("#llmTestResult");
+  box.innerHTML = `<div class="muted">بختبر الاتصال... (الموديل المحلي ممكن ياخد وقت)</div>`;
+  try{
+    const r = await api("/api/settings/llm/test", {method:"POST", body: JSON.stringify(collectLLMForm())});
+    if(r.ok){
+      box.innerHTML = `<div class="test-ok">✅ الاتصال شغال — ${escapeHtml(r.provider_label)} · ${escapeHtml(r.model)} — الرد في ${r.latency_ms} مللي ثانية</div>`;
+    }else{
+      box.innerHTML = `<div class="test-err">❌ الاتصال فشل — ${escapeHtml(r.error || "خطأ غير معروف")}</div>`;
+    }
+  }catch(e){
+    box.innerHTML = `<div class="test-err">❌ ${escapeHtml(e.message)}</div>`;
+  }
+});
+
+$("#fetchModels").addEventListener("click", async () => {
+  const info = $("#modelsInfo");
+  info.textContent = "بجيب الموديلات من المزوّد...";
+  try{
+    const r = await api("/api/settings/llm/api-models", {method:"POST", body: JSON.stringify(collectLLMForm())});
+    const models = r.models || [];
+    $("#apiModelList").innerHTML = models.map(m=>`<option value="${escapeHtml(m)}">`).join("");
+    info.textContent = models.length ? `لقيت ${models.length} موديل — اضغط على خانة الموديل واختار واحد.` : "مفيش موديلات رجعت.";
+  }catch(e){ info.textContent = e.message; }
+});
+
+/* ---------- settings: periodic state report ---------- */
+let reportSettings = null;
+
+function setChanOpen(sel, open){ $(sel).classList.toggle("open", open); }
+
+function renderReportState(st){
+  const el = $("#reportState");
+  if(!st || (!st.last_attempt_at && !st.last_sent_at)){ el.textContent = "لسه مفيش تقارير اتبعتت."; return; }
+  const fmt = iso => { try{ return new Date(iso).toLocaleString("ar-EG",{dateStyle:"short", timeStyle:"short"}); }catch(e){ return iso; } };
+  let txt = "";
+  if(st.last_sent_at) txt += "آخر إرسال ناجح: " + fmt(st.last_sent_at) + " ";
+  if(st.last_status === "ok") txt += "✅";
+  else if(st.last_status === "partial") txt += "⚠️ نجح جزئيًا";
+  else if(st.last_status === "error") txt += "❌ فشل";
+  if(st.last_error) txt += " — " + st.last_error;
+  el.textContent = txt;
+}
+
+async function loadReportSettings(){
+  try{
+    const data = await api("/api/report/settings");
+    reportSettings = data;
+    const c = data.config;
+    const help = data.help || {};
+    $("#reportEnabled").checked = !!c.enabled;
+    $("#reportFreq").value = c.frequency || "daily";
+    $("#reportWeekday").innerHTML = (data.weekdays || []).map((w,i)=>`<option value="${i}">${escapeHtml(w)}</option>`).join("");
+    $("#reportWeekday").value = c.weekday ?? 5;
+    $("#reportWeekdayWrap").style.display = (c.frequency === "weekly") ? "" : "none";
+    $("#reportTime").value = c.time || "20:00";
+    $("#reportDays").value = c.days ?? 7;
+
+    const chs = c.channels || [];
+    $("#chEmail").checked = chs.includes("email");
+    $("#chResend").checked = chs.includes("resend");
+    $("#chTelegram").checked = chs.includes("telegram");
+    $("#chNtfy").checked = chs.includes("ntfy");
+    $("#chWebhook").checked = chs.includes("webhook");
+    setChanOpen("#chEmailBody", $("#chEmail").checked);
+    setChanOpen("#chResendBody", $("#chResend").checked);
+    setChanOpen("#chTelegramBody", $("#chTelegram").checked);
+    setChanOpen("#chNtfyBody", $("#chNtfy").checked);
+    setChanOpen("#chWebhookBody", $("#chWebhook").checked);
+
+    $("#helpGmail").textContent = help.gmail || "";
+    $("#helpResend").textContent = help.resend || "";
+    $("#helpTelegram").textContent = help.telegram || "";
+    $("#helpNtfy").textContent = help.ntfy || "";
+    $("#helpWebhook").textContent = help.webhook || "";
+
+    $("#repEmailUser").value = c.email.username || "";
+    $("#repEmailPass").value = "";
+    $("#repEmailPass").placeholder = c.email.has_password
+      ? ("محفوظ: " + c.email.password + " — سيبه فاضي لو مش عايز تغيّره")
+      : "App Password";
+    $("#repEmailTo").value = c.email.to_addr || "";
+    $("#repSmtpHost").value = c.email.smtp_host || "smtp.gmail.com";
+    $("#repSmtpPort").value = c.email.smtp_port || 465;
+
+    $("#repResendKey").value = "";
+    $("#repResendKey").placeholder = c.resend && c.resend.has_key
+      ? ("محفوظ: " + c.resend.api_key + " — سيبه فاضي لو مش عايز تغيّره")
+      : "Resend API Key (re_...)";
+    $("#repResendFrom").value = (c.resend && c.resend.from_addr) || "onboarding@resend.dev";
+    $("#repResendTo").value = (c.resend && c.resend.to_addr) || "";
+
+    $("#repTgToken").value = "";
+    $("#repTgToken").placeholder = c.telegram.has_token
+      ? ("محفوظ: " + c.telegram.bot_token + " — سيبه فاضي لو مش عايز تغيّره")
+      : "Bot Token";
+    $("#repTgChat").value = c.telegram.chat_id || "";
+
+    $("#repNtfyTopic").value = c.ntfy.topic || "";
+    $("#repNtfyServer").value = c.ntfy.server || "https://ntfy.sh";
+    $("#repWebhookUrl").value = c.webhook.url || "";
+
+    renderReportState(data.state || {});
+  }catch(e){
+    $("#reportState").textContent = "مش قادر أحمّل إعدادات التقرير: " + e.message;
+  }
+}
+
+function collectReportForm(){
+  const channels = [];
+  if($("#chEmail").checked) channels.push("email");
+  if($("#chResend").checked) channels.push("resend");
+  if($("#chTelegram").checked) channels.push("telegram");
+  if($("#chNtfy").checked) channels.push("ntfy");
+  if($("#chWebhook").checked) channels.push("webhook");
+  return {
+    enabled: $("#reportEnabled").checked,
+    frequency: $("#reportFreq").value,
+    weekday: parseInt($("#reportWeekday").value || "5", 10),
+    time: $("#reportTime").value.trim() || "20:00",
+    days: parseInt($("#reportDays").value || "7", 10) || 7,
+    channels,
+    email: {
+      smtp_host: $("#repSmtpHost").value.trim() || "smtp.gmail.com",
+      smtp_port: parseInt($("#repSmtpPort").value || "465", 10) || 465,
+      username: $("#repEmailUser").value.trim(),
+      password: $("#repEmailPass").value.trim(),
+      from_addr: "",
+      to_addr: $("#repEmailTo").value.trim(),
+    },
+    telegram: {
+      bot_token: $("#repTgToken").value.trim(),
+      chat_id: $("#repTgChat").value.trim(),
+    },
+    resend: {
+      api_key: $("#repResendKey").value.trim(),
+      from_addr: $("#repResendFrom").value.trim() || "onboarding@resend.dev",
+      to_addr: $("#repResendTo").value.trim(),
+    },
+    ntfy: {
+      server: $("#repNtfyServer").value.trim() || "https://ntfy.sh",
+      topic: $("#repNtfyTopic").value.trim(),
+    },
+    webhook: { url: $("#repWebhookUrl").value.trim() },
+  };
+}
+
+[["#chEmail","#chEmailBody"],["#chResend","#chResendBody"],["#chTelegram","#chTelegramBody"],["#chNtfy","#chNtfyBody"],["#chWebhook","#chWebhookBody"]].forEach(([c,b]) => {
+  $(c).addEventListener("change", () => setChanOpen(b, $(c).checked));
+});
+$("#reportFreq").addEventListener("change", function(){
+  $("#reportWeekdayWrap").style.display = this.value === "weekly" ? "" : "none";
+});
+
+$("#saveReport").addEventListener("click", async () => {
+  try{
+    const res = await api("/api/report/settings", {method:"PUT", body: JSON.stringify(collectReportForm())});
+    toast("إعدادات التقرير اتحفظت ✓");
+    await loadReportSettings();
+  }catch(e){ alert(e.message); }
+});
+
+$("#previewReport").addEventListener("click", async () => {
+  const box = $("#reportPreview");
+  try{
+    const days = parseInt($("#reportDays").value || "7", 10) || 7;
+    const r = await api("/api/report/preview?days=" + encodeURIComponent(days));
+    box.style.display = "";
+    box.textContent = r.text;
+  }catch(e){ alert(e.message); }
+});
+
+$("#sendReportNow").addEventListener("click", async () => {
+  const box = $("#reportResult");
+  box.innerHTML = `<div class="muted">بجهّز التقرير وبيبعت...</div>`;
+  try{
+    await api("/api/report/settings", {method:"PUT", body: JSON.stringify(collectReportForm())});
+    const r = await api("/api/report/send", {method:"POST"});
+    if(r.ok){
+      box.innerHTML = `<div class="test-ok">✅ التقرير اتبعت — ${escapeHtml((r.sent || []).join("، "))}</div>`;
+    }else{
+      const errs = Object.entries(r.errors || {}).map(([k,v])=>`${escapeHtml(k)}: ${escapeHtml(v)}`).join("<br>");
+      box.innerHTML = `<div class="test-err">❌ ${r.sent && r.sent.length ? ("اتبعت على " + escapeHtml(r.sent.join("، ")) + " بس فشل: ") : "الإرسال فشل:"}<br>${errs}</div>`;
+    }
+    renderReportState(r.state || {});
+    $("#repEmailPass").value = "";
+    $("#repResendKey").value = "";
+    $("#repTgToken").value = "";
+  }catch(e){
+    box.innerHTML = `<div class="test-err">❌ ${escapeHtml(e.message)}</div>`;
+  }
+});
+
+/* ---------- chat ---------- */
+function addBubble(role, text){
+  const div = document.createElement("div");
+  div.className = "msg " + role;
+  div.textContent = text;
+  $("#messages").appendChild(div);
+  $("#messages").scrollTop = $("#messages").scrollHeight;
+  return div;
+}
+function addResources(list){
+  if(!list || !list.length) return;
+  const div = document.createElement("div");
+  div.className = "resources";
+  div.innerHTML = "<b>ممكن يساعدك دلوقتي:</b>" + list.map(x=>"• "+escapeHtml(x)).join("<br>");
+  $("#messages").appendChild(div);
+  $("#messages").scrollTop = $("#messages").scrollHeight;
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+async function loadHistory(){
+  try{
+    const data = await api("/api/chat/history?limit=100");
+    $("#messages").innerHTML = "";
+    if(!data.messages.length){
+      addBubble("assistant", "أهلًا بيك. أنا رفيق. احكيلي، إيه اللي في بالك النهارده؟");
+      return;
+    }
+    data.messages.forEach(m => addBubble(m.role, m.content));
+  }catch(e){
+    addBubble("error", "مش قادر أحمّل المحادثة: " + e.message);
+  }
+}
+
+let sending = false;
+async function send(){
+  const input = $("#input");
+  const text = input.value.trim();
+  if(!text || sending) return;
+  sending = true;
+  input.value = ""; input.style.height = "auto";
+  $("#sendBtn").disabled = true;
+  addBubble("user", text);
+  const typing = addBubble("assistant typing", "رفيق بيكتب...");
+  try{
+    const data = await api("/api/chat", {method:"POST", body: JSON.stringify({message:text})});
+    typing.remove();
+    addBubble("assistant", data.reply);
+    addResources(data.resources);
+  }catch(e){
+    typing.remove();
+    addBubble("error", e.message);
+  }finally{
+    sending = false;
+    $("#sendBtn").disabled = false;
+    input.focus();
+  }
+}
+
+$("#chatForm").addEventListener("submit", e => {e.preventDefault(); send();});
+$("#input").addEventListener("keydown", e => {
+  if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); }
+});
+$("#input").addEventListener("input", function(){
+  this.style.height = "auto";
+  this.style.height = Math.min(this.scrollHeight, 120) + "px";
+});
+
+/* ---------- mood ---------- */
+function buildMoodRow(){
+  const row = $("#moodRow");
+  for(let i=1;i<=10;i++){
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = i;
+    b.onclick = () => { moodSel = i; document.querySelectorAll("#moodRow button").forEach(x=>x.classList.remove("sel")); b.classList.add("sel"); };
+    row.appendChild(b);
+  }
+}
+async function loadMoods(){
+  try{
+    const data = await api("/api/mood");
+    const list = data.moods || [];
+    if(!list.length){ $("#moodList").textContent = "لسه مفيش تسجيلات"; $("#moodLog").innerHTML=""; return; }
+    $("#moodList").innerHTML = list.slice().reverse().slice(0,10).map(m=>{
+      const d = new Date(m.created_at).toLocaleString("ar-EG",{dateStyle:"short", timeStyle:"short"});
+      return `<div class="fact"><div class="body">${m.score}/10 ${m.note ? "— "+escapeHtml(m.note) : ""}<div class="meta">${escapeHtml(d)}</div></div></div>`;
+    }).join("");
+    $("#moodLog").innerHTML = list.map(m=>`<div class="bar" style="height:${m.score*10}%" title="${m.score}/10"></div>`).join("");
+  }catch(e){}
+}
+$("#moodSave").addEventListener("click", async () => {
+  if(!moodSel){ alert("اختار رقم من 1 لـ 10 الأول"); return; }
+  try{
+    await api("/api/mood", {method:"POST", body: JSON.stringify({score: moodSel, note: $("#moodNote").value})});
+    $("#moodNote").value = ""; moodSel = null;
+    document.querySelectorAll("#moodRow button").forEach(x=>x.classList.remove("sel"));
+    loadMoods();
+  }catch(e){ alert(e.message); }
+});
+
+/* ---------- memory ---------- */
+async function loadFacts(){
+  try{
+    const data = await api("/api/facts");
+    const facts = data.facts || [];
+    if(!facts.length){ $("#factList").innerHTML = '<div class="empty">لسه مفيش معلومات متسجلة. هتتجمع تلقائيًا من المحادثات.</div>'; return; }
+    $("#factList").innerHTML = facts.map(f=>`
+      <div class="fact">
+        <div class="body">
+          <span class="chip ${f.source==="inferred"?"inferred":""}">${CAT_NAMES[f.category]||"عام"}</span>
+          <span class="chip ${f.source==="inferred"?"inferred":""}">${f.source==="stated"?"قاله بنفسه":"استنتاج"} · ${Math.round(f.confidence*100)}%</span>
+          <div>${escapeHtml(f.fact)}</div>
+        </div>
+        <button onclick="deleteFact(${f.id})">حذف</button>
+      </div>`).join("");
+  }catch(e){ $("#factList").innerHTML = '<div class="empty">خطأ: '+escapeHtml(e.message)+'</div>'; }
+}
+window.deleteFact = async id => {
+  if(!confirm("تحذف المعلومة دي؟")) return;
+  try{ await api("/api/facts/"+id, {method:"DELETE"}); loadFacts(); }catch(e){ alert(e.message); }
+};
+$("#addFact").addEventListener("click", async () => {
+  const fact = $("#newFact").value.trim();
+  if(!fact) return;
+  try{
+    await api("/api/facts", {method:"POST", body: JSON.stringify({fact, category: $("#newFactCat").value})});
+    $("#newFact").value = ""; loadFacts();
+  }catch(e){ alert(e.message); }
+});
+$("#resetChat").addEventListener("click", async () => {
+  if(!confirm("هتمسح كل رسايل المحادثة. متأكد؟")) return;
+  try{ await api("/api/chat/reset", {method:"POST"}); loadHistory(); }catch(e){ alert(e.message); }
+});
+
+/* ---------- assessments ---------- */
+let assessState = null;   // active quiz {def, index, answers}
+let warnDef = null;       // active warning-signs list
+
+async function loadAssess(){
+  try{
+    const data = await api("/api/assessments");
+    $("#assessDisclaimer").textContent = data.disclaimer || "";
+    $("#assessCards").innerHTML = (data.assessments || []).map(a=>`
+      <div class="assess-card" onclick="startAssessment('${a.id}')">
+        <div class="ic">${a.icon || "📋"}</div>
+        <div class="info">
+          <b>${escapeHtml(a.name)}</b>
+          <p>${escapeHtml(a.description)}</p>
+          <p>${a.warning_signs ? "قائمة علامات — مش اختبار" : (a.question_count + " أسئلة")}</p>
+        </div>
+        <div class="go">${a.warning_signs ? "افحص ›" : "ابدأ ›"}</div>
+      </div>`).join("");
+    const hist = (data.results || []).slice().reverse();
+    $("#assessHistory").innerHTML = hist.length ? hist.map(r=>{
+      const d = new Date(r.created_at).toLocaleString("ar-EG",{dateStyle:"short", timeStyle:"short"});
+      const warn = (r.flags||"").indexOf("self_harm_risk") >= 0;
+      return `<div class="fact"><div class="body">${escapeHtml(r.name)}: <b>${r.score}/${r.max_score}</b> — <span class="badge ${warn?"warn":""}">${escapeHtml(r.label)}</span><div class="meta">${escapeHtml(d)}</div></div></div>`;
+    }).join("") : '<div class="empty">لسه مفيش نتائج</div>';
+  }catch(e){
+    $("#assessCards").innerHTML = '<div class="empty">خطأ: '+escapeHtml(e.message)+'</div>';
+  }
+}
+
+function showAssessPanel(which){ // 'home' | 'quiz' | 'result'
+  $("#assessHome").style.display = which === "home" ? "block" : "none";
+  $("#assessQuiz").style.display = which === "quiz" ? "block" : "none";
+  $("#assessResult").style.display = which === "result" ? "block" : "none";
+}
+
+window.startAssessment = async id => {
+  try{
+    const def = await api("/api/assessments/" + id);
+    if(def.warning_signs){ showWarningSigns(def); return; }
+    assessState = {def, index: 0, answers: []};
+    showAssessPanel("quiz");
+    showQuizQuestion();
+  }catch(e){ alert(e.message); }
+};
+
+function quizTotal(def){
+  return def.questions.length + (def.extra_question ? 1 : 0);
+}
+
+function showQuizQuestion(){
+  const st = assessState, q = st.def;
+  const total = quizTotal(q);
+  const isExtra = st.index >= q.questions.length;
+  $("#quizTitle").textContent = q.name;
+  $("#quizProgressBar").style.width = Math.round((st.index / total) * 100) + "%";
+  $("#quizCounter").textContent = "سؤال " + (st.index + 1) + " من " + total;
+  $("#quizQuestion").textContent = isExtra ? q.extra_question : q.questions[st.index];
+  const opts = isExtra
+    ? q.extra_options.map((label, i)=>({label, value: i}))
+    : q.options;
+  const prev = st.answers[st.index];
+  $("#quizOptions").innerHTML = opts.map(o =>
+    `<button type="button" class="opt ${prev===o.value?"sel":""}" onclick="answerQuiz(${o.value})">${escapeHtml(o.label)}</button>`
+  ).join("");
+  $("#quizBack").style.display = st.index > 0 ? "inline-block" : "none";
+  $("#quizDisclaimer").textContent = q.disclaimer || "";
+}
+
+window.answerQuiz = value => {
+  const st = assessState;
+  if(!st) return;
+  st.answers[st.index] = value;
+  if(st.index + 1 < quizTotal(st.def)){ st.index++; showQuizQuestion(); }
+  else submitQuiz();
+};
+window.quizBack = () => {
+  if(assessState && assessState.index > 0){ assessState.index--; showQuizQuestion(); }
+};
+$("#quizBack").addEventListener("click", quizBack);
+
+async function submitQuiz(){
+  const st = assessState;
+  const n = st.def.questions.length;
+  const body = {answers: st.answers.slice(0, n)};
+  if(st.def.extra_question && st.answers[n] !== undefined) body.extra = st.answers[n];
+  try{
+    const data = await api("/api/assessments/" + st.def.id + "/submit", {method:"POST", body: JSON.stringify(body)});
+    showResult(data.result, data.resources);
+  }catch(e){ alert(e.message); }
+}
+
+function showResult(result, resources){
+  showAssessPanel("result");
+  const warn = (result.flags || []).indexOf("self_harm_risk") >= 0;
+  $("#resultBody").innerHTML = `
+    <div class="card">
+      <div class="muted">${escapeHtml(result.name)}</div>
+      <div class="score-big">${result.score}<span style="font-size:16px;color:var(--muted)">/${result.max_score}</span></div>
+      <div><span class="badge ${warn?"warn":""}">${escapeHtml(result.label)}</span></div>
+      <p style="margin-top:10px">${escapeHtml(result.summary)}</p>
+      <p class="muted">${escapeHtml(result.advice)}</p>
+      <p class="muted" style="border-top:1px dashed var(--line); padding-top:8px">${escapeHtml(result.disclaimer)}</p>
+    </div>
+    ${resources && resources.length ? `<div class="resources" style="max-width:none; align-self:auto; margin-bottom:12px"><b>مهم:</b><br>${resources.map(x=>"• "+escapeHtml(x)).join("<br>")}</div>` : ""}
+    <button class="btn" onclick="backToAssessHome()">رجوع للتقييمات</button>
+  `;
+  loadAssess();
+}
+
+window.backToAssessHome = () => {
+  assessState = null; warnDef = null;
+  showAssessPanel("home");
+  loadAssess();
+};
+
+function showWarningSigns(def){
+  warnDef = def;
+  showAssessPanel("result");
+  $("#resultBody").innerHTML = `
+    <div class="card">
+      <h2>${escapeHtml(def.name)}</h2>
+      <p class="muted">${escapeHtml(def.description)}</p>
+      <div id="wsList">${def.questions.map((q,i)=>`<label class="opt"><input type="checkbox" class="ws" value="${i}">${escapeHtml(q)}</label>`).join("")}</div>
+      <button class="btn" onclick="submitWarningSigns()">اعرض النتيجة</button>
+      <button class="btn ghost" onclick="backToAssessHome()">رجوع</button>
+    </div>`;
+}
+window.submitWarningSigns = async () => {
+  const signs = [...document.querySelectorAll("#wsList input.ws:checked")].map(x => warnDef.questions[Number(x.value)]);
+  try{
+    const data = await api("/api/assessments/warning-signs", {method:"POST", body: JSON.stringify({signs})});
+    $("#resultBody").innerHTML = `
+      <div class="card">
+        <h2>${escapeHtml(warnDef.name)}</h2>
+        <p>${escapeHtml(data.message)}</p>
+      </div>
+      ${data.resources && data.resources.length ? `<div class="resources" style="max-width:none; align-self:auto; margin-bottom:12px"><b>ممكن يساعدك:</b><br>${data.resources.map(x=>"• "+escapeHtml(x)).join("<br>")}</div>` : ""}
+      <button class="btn" onclick="backToAssessHome()">رجوع للتقييمات</button>`;
+  }catch(e){ alert(e.message); }
+};
+
+/* ---------- life: people / feel / habits / journal ---------- */
+function toast(msg){
+  const t = $("#toast"); if(!t) return;
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._tm);
+  toast._tm = setTimeout(()=>t.classList.remove("show"), 1800);
+}
+
+function switchLifeTab(tab){
+  document.querySelectorAll("#lifeSubtabs button").forEach(b=>b.classList.toggle("active", b.dataset.tab===tab));
+  document.querySelectorAll(".life-pane").forEach(p=>p.classList.toggle("active", p.id==="life-"+tab));
+  if(tab==="people") loadPeople();
+  if(tab==="feel") loadLife();
+  if(tab==="habits") loadHabits();
+  if(tab==="journal") loadJournal();
+  if(tab==="messages") loadMessages();
+}
+document.querySelectorAll("#lifeSubtabs button").forEach(b=>b.addEventListener("click", ()=>switchLifeTab(b.dataset.tab)));
+
+/* people */
+async function loadPeople(){
+  try{
+    const data = await api("/api/people");
+    const people = data.people || [];
+    $("#peopleList").innerHTML = people.length ? people.map(p=>`
+      <div class="item-row">
+        <div class="grow"><b>${escapeHtml(p.name)}</b>${p.relation ? ` <span class="chip">${escapeHtml(p.relation)}</span>` : ""}
+          ${p.notes ? `<div class="muted">${escapeHtml(p.notes)}</div>` : ""}</div>
+        <button class="mini danger" onclick="deletePerson(${p.id})">حذف</button>
+      </div>`).join("") : '<div class="empty">لسه مفيش أشخاص. أضف أول واحد.</div>';
+  }catch(e){ $("#peopleList").innerHTML = '<div class="empty">خطأ: '+escapeHtml(e.message)+'</div>'; }
+}
+window.deletePerson = async id => {
+  if(!confirm("تحذف الشخص ده؟")) return;
+  try{ await api("/api/people/"+id, {method:"DELETE"}); loadPeople(); }catch(e){ alert(e.message); }
+};
+$("#addPerson").addEventListener("click", async () => {
+  const name = $("#personName").value.trim();
+  if(!name){ alert("اكتب الاسم"); return; }
+  try{
+    await api("/api/people", {method:"POST", body: JSON.stringify({name, relation:$("#personRel").value, notes:$("#personNotes").value})});
+    $("#personName").value = ""; $("#personRel").value = ""; $("#personNotes").value = "";
+    loadPeople();
+  }catch(e){ alert(e.message); }
+});
+
+/* feel: annoy / joy */
+async function loadLife(){
+  try{
+    const data = await api("/api/life");
+    const items = data.items || [];
+    const render = kind => {
+      const list = items.filter(i=>i.kind===kind);
+      return list.length ? list.map(i=>`
+        <div class="item-row">
+          <div class="grow">${escapeHtml(i.label)}</div>
+          <button class="mini primary" onclick="logLifeItem(${i.id}, '${i.kind}')">حصل!</button>
+          <button class="mini danger" onclick="deleteLifeItem(${i.id})">×</button>
+        </div>`).join("") : '<div class="empty">لسه مفيش عناصر</div>';
+    };
+    $("#annoyList").innerHTML = render("annoy");
+    $("#joyList").innerHTML = render("joy");
+    const logs = data.logs || [];
+    $("#lifeLogs").innerHTML = logs.length ? logs.map(l=>{
+      const d = new Date(l.created_at).toLocaleString("ar-EG",{dateStyle:"short", timeStyle:"short"});
+      return `<div class="item-row"><div class="grow"><span class="chip ${l.kind==="joy"?"":"inferred"}">${l.kind==="joy"?"فرّحني":"ضايقني"}</span> ${escapeHtml(l.label)}</div><span class="muted">${escapeHtml(d)}</span></div>`;
+    }).join("") : '<div class="empty">لسه مفيش تسجيلات</div>';
+  }catch(e){}
+}
+window.addLifeItem = async kind => {
+  const inp = $(kind==="annoy" ? "#annoyNew" : "#joyNew");
+  const label = inp.value.trim();
+  if(!label) return;
+  try{ await api("/api/life/items", {method:"POST", body: JSON.stringify({kind, label})}); inp.value=""; loadLife(); }catch(e){ alert(e.message); }
+};
+window.logLifeItem = async (id, kind) => {
+  try{ await api("/api/life/logs", {method:"POST", body: JSON.stringify({kind, item_id:id})}); toast("اتسجّل ✓"); loadLife(); }catch(e){ alert(e.message); }
+};
+window.deleteLifeItem = async id => {
+  if(!confirm("تحذف العنصر ده؟")) return;
+  try{ await api("/api/life/items/"+id, {method:"DELETE"}); loadLife(); }catch(e){ alert(e.message); }
+};
+
+/* quick-log sheet (opened from chat input) */
+let lifeCache = null;
+async function openQuickSheet(){
+  try{
+    lifeCache = await api("/api/life");
+    renderQuickChips();
+    $("#quickSheet").classList.add("open");
+  }catch(e){ alert(e.message); }
+}
+window.closeQuickSheet = () => $("#quickSheet").classList.remove("open");
+function renderQuickChips(){
+  const items = (lifeCache && lifeCache.items) || [];
+  const mk = kind => items.filter(i=>i.kind===kind).map(i=>`<button class="chipbtn" onclick="quickLogItem(${i.id},'${i.kind}')">${escapeHtml(i.label)}</button>`).join("") || '<span class="muted">لسه مفيش عناصر — اكتب واحدة تحت</span>';
+  $("#qlAnnoy").innerHTML = mk("annoy");
+  $("#qlJoy").innerHTML = mk("joy");
+}
+window.quickLogItem = async (id, kind) => {
+  try{
+    await api("/api/life/logs", {method:"POST", body: JSON.stringify({kind, item_id:id})});
+    toast("اتسجّل ✓");
+    lifeCache = await api("/api/life"); renderQuickChips();
+  }catch(e){ alert(e.message); }
+};
+window.quickLogNew = async kind => {
+  const input = $(kind==="annoy" ? "#qlAnnoyNew" : "#qlJoyNew");
+  const label = input.value.trim();
+  if(!label) return;
+  try{
+    await api("/api/life/logs", {method:"POST", body: JSON.stringify({kind, label})});
+    input.value = ""; toast("اتسجّل ✓");
+    lifeCache = await api("/api/life"); renderQuickChips();
+  }catch(e){ alert(e.message); }
+};
+$("#quickLogBtn").addEventListener("click", openQuickSheet);
+$("#quickSheet").addEventListener("click", e => { if(e.target.id === "quickSheet") closeQuickSheet(); });
+
+/* habits */
+async function loadHabits(){
+  try{
+    const data = await api("/api/habits");
+    const habits = data.habits || [];
+    $("#habitsList").innerHTML = habits.length ? habits.map(h=>{
+      const good = h.kind==="good";
+      const statusMap = good ? {done:"عملتها النهارده ✓", skip:"مش النهارده"} : {slip:"رجعت لها", resist:"قاومتها ✓"};
+      const st = h.today_status ? `<span class="chip">${statusMap[h.today_status]||h.today_status}</span>` : "";
+      const btns = good
+        ? `<button class="mini primary" onclick="habitLog(${h.id},'done')">عملتها</button> <button class="mini" onclick="habitLog(${h.id},'skip')">مش النهارده</button>`
+        : `<button class="mini" onclick="habitLog(${h.id},'slip')">رجعت لها</button> <button class="mini primary" onclick="habitLog(${h.id},'resist')">قاومتها</button>`;
+      return `<div class="item-row">
+        <div class="grow"><b>${escapeHtml(h.name)}</b> <span class="chip ${good?"":"inferred"}">${good?"عادة حلوة":"عادة وحشة"}</span> ${st}
+          ${h.plan ? `<div class="muted">الخطة: ${escapeHtml(h.plan)}</div>` : ""}
+          <div class="muted">آخر 7 أيام: ${h.week_count} ${good?"مرة اتعملت":"مرة قاومتها"}</div>
+        </div>
+        <div>${btns} <button class="mini danger" onclick="deleteHabit(${h.id})">×</button></div>
+      </div>`;
+    }).join("") : '<div class="empty">لسه مفيش عادات. اكتب أول واحدة فوق.</div>';
+    const g = data.guide;
+    if(g && !$("#habitGuide").dataset.loaded){
+      $("#habitGuide").dataset.loaded = "1";
+      $("#habitGuide").innerHTML = `<details><summary><b>${escapeHtml(g.title)}</b></summary>
+        <p class="muted">${escapeHtml(g.intro)}</p>
+        ${g.steps.map(s=>`<div class="item-row"><div class="grow"><b>${escapeHtml(s.title)}</b><div class="muted">${escapeHtml(s.text)}</div></div></div>`).join("")}
+        <p class="muted" style="margin-top:8px">${escapeHtml(g.note)}</p></details>`;
+    }
+    const ac = data.allen_carr;
+    if(ac && !$("#allenCarrGuide").dataset.loaded){
+      $("#allenCarrGuide").dataset.loaded = "1";
+      $("#allenCarrGuide").innerHTML = `<details><summary><b>${escapeHtml(ac.title)}</b></summary>
+        <p class="muted">${escapeHtml(ac.intro)}</p>
+        ${ac.steps.map(s=>`<div class="item-row"><div class="grow"><b>${escapeHtml(s.title)}</b><div class="muted">${escapeHtml(s.text)}</div></div></div>`).join("")}
+        <p class="muted" style="margin-top:10px"><b>تمرين إعادة التأطير:</b></p>
+        <ol class="muted" style="margin:4px 0 8px; padding-inline-start:20px">${ac.exercise.map(q=>`<li>${escapeHtml(q)}</li>`).join("")}</ol>
+        <textarea class="journal" id="acExercise" placeholder="اكتب إجاباتك هنا..."></textarea>
+        <div style="margin-top:6px"><button class="btn" id="acSave">احفظ في اليومية</button></div>
+        <p class="muted" style="margin-top:8px">${escapeHtml(ac.note)}</p></details>`;
+      $("#acSave").addEventListener("click", async () => {
+        const text = $("#acExercise").value.trim();
+        if(!text){ alert("اكتب إجابتك الأول"); return; }
+        try{
+          await api("/api/journal", {method:"POST", body: JSON.stringify({kind:"self", content:"تمرين إعادة تأطير العادة (Allen Carr):\n" + text})});
+          $("#acExercise").value = "";
+          toast("اتحفظ في اليومية ✓");
+        }catch(e){ alert(e.message); }
+      });
+    }
+  }catch(e){ $("#habitsList").innerHTML = '<div class="empty">خطأ: '+escapeHtml(e.message)+'</div>'; }
+}
+window.habitLog = async (id, status) => {
+  try{ await api("/api/habits/"+id+"/log", {method:"POST", body: JSON.stringify({status})}); toast("اتسجّل ✓"); loadHabits(); }catch(e){ alert(e.message); }
+};
+window.deleteHabit = async id => {
+  if(!confirm("تحذف العادة دي؟")) return;
+  try{ await api("/api/habits/"+id, {method:"DELETE"}); loadHabits(); }catch(e){ alert(e.message); }
+};
+$("#addHabit").addEventListener("click", async () => {
+  const name = $("#habitName").value.trim();
+  if(!name){ alert("اكتب اسم العادة"); return; }
+  try{
+    await api("/api/habits", {method:"POST", body: JSON.stringify({name, kind:$("#habitKind").value, plan:$("#habitPlan").value})});
+    $("#habitName").value=""; $("#habitPlan").value="";
+    loadHabits();
+  }catch(e){ alert(e.message); }
+});
+
+/* journal */
+async function loadJournal(){
+  try{
+    const [j, p] = await Promise.all([api("/api/journal?limit=50"), api("/api/people")]);
+    const people = p.people || [];
+    const sel = $("#journalPerson");
+    const cur = sel.value;
+    sel.innerHTML = people.length ? people.map(x=>`<option value="${x.id}">${escapeHtml(x.name)}</option>`).join("") : '<option value="">مفيش أشخاص — أضف من تبويب الأشخاص</option>';
+    if(cur) sel.value = cur;
+    const entries = j.entries || [];
+    $("#journalList").innerHTML = entries.length ? entries.map(e=>{
+      const d = new Date(e.created_at).toLocaleString("ar-EG",{dateStyle:"short", timeStyle:"short"});
+      const who = e.kind==="self" ? "رسالة لنفسي" : ("رسالة لـ " + escapeHtml(e.person_name||""));
+      return `<div class="item-row"><div class="grow"><span class="chip">${who}</span> <span class="muted">${escapeHtml(d)}</span>
+        <div style="white-space:pre-wrap; margin-top:4px">${escapeHtml(e.content)}</div></div>
+        <button class="mini danger" onclick="deleteJournal(${e.id})">حذف</button></div>`;
+    }).join("") : '<div class="empty">لسه مفيش رسايل</div>';
+  }catch(e){}
+}
+window.deleteJournal = async id => {
+  if(!confirm("تحذف الرسالة دي؟")) return;
+  try{ await api("/api/journal/"+id, {method:"DELETE"}); loadJournal(); }catch(e){ alert(e.message); }
+};
+$("#journalKind").addEventListener("change", function(){ $("#journalPerson").style.display = this.value === "person" ? "inline-block" : "none"; });
+$("#addJournal").addEventListener("click", async () => {
+  const content = $("#journalText").value.trim();
+  if(!content){ alert("اكتب الرسالة"); return; }
+  const kind = $("#journalKind").value;
+  const body = {kind, content};
+  if(kind === "person"){ const pid = $("#journalPerson").value; if(!pid){ alert("اختار الشخص"); return; } body.person_id = Number(pid); }
+  try{
+    await api("/api/journal", {method:"POST", body: JSON.stringify(body)});
+    $("#journalText").value = "";
+    loadJournal();
+  }catch(e){ alert(e.message); }
+});
+
+/* ---------- life: guest messages from other people ---------- */
+function renderMessages(data){
+  const msgs = data.messages || [];
+  const unread = data.unread || 0;
+  const badge = $("#msgBadge");
+  badge.style.display = unread ? "" : "none";
+  badge.textContent = unread;
+  $("#messagesList").innerHTML = msgs.length ? msgs.map(m=>{
+    const d = new Date(m.created_at).toLocaleString("ar-EG",{dateStyle:"short", timeStyle:"short"});
+    const dest = m.recipient === "rafiq" ? "لرفيق" : "لك";
+    return `<div class="item-row">
+      <div class="grow">
+        <b>${escapeHtml(m.sender_name)}</b> <span class="chip">${dest}</span>
+        ${m.is_read ? "" : '<span class="chip" style="background:var(--warn-soft);color:var(--warn)">جديدة</span>'}
+        <span class="muted">${escapeHtml(d)}</span>
+        <div style="white-space:pre-wrap; margin-top:4px">${escapeHtml(m.content)}</div>
+        ${m.reply ? `<div class="test-ok" style="margin-top:6px"><b>رد رفيق:</b><div style="white-space:pre-wrap">${escapeHtml(m.reply)}</div></div>` : ""}
+      </div>
+      ${m.is_read ? "" : `<button class="mini" onclick="markMessageRead(${m.id})">تم القراءة</button>`}
+      <button class="mini danger" onclick="deleteMessage(${m.id})">حذف</button>
+    </div>`;
+  }).join("") : '<div class="empty">لسه مفيش رسائل من حد</div>';
+}
+
+async function loadMessages(){
+  try{
+    const [m, p] = await Promise.all([api("/api/messages?limit=50"), api("/api/people")]);
+    const people = p.people || [];
+    const sel = $("#msgSender");
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">— اختار شخص —</option>' + people.map(x=>`<option value="${x.id}" data-name="${escapeHtml(x.name)}">${escapeHtml(x.name)}${x.relation ? " (" + escapeHtml(x.relation) + ")" : ""}</option>`).join("");
+    if(cur) sel.value = cur;
+    renderMessages(m);
+  }catch(e){ $("#messagesList").innerHTML = '<div class="empty">خطأ: ' + escapeHtml(e.message) + '</div>'; }
+}
+
+window.markMessageRead = async id => {
+  try{ const data = await api("/api/messages/"+id+"/read", {method:"POST"}); renderMessages(data); }catch(e){ alert(e.message); }
+};
+window.deleteMessage = async id => {
+  if(!confirm("تحذف الرسالة دي؟")) return;
+  try{ const data = await api("/api/messages/"+id, {method:"DELETE"}); renderMessages(data); }catch(e){ alert(e.message); }
+};
+
+$("#sendGuestMsg").addEventListener("click", async () => {
+  const box = $("#msgReplyBox");
+  const sel = $("#msgSender");
+  const other = $("#msgSenderOther").value.trim();
+  const opt = sel.options[sel.selectedIndex];
+  const personId = sel.value ? Number(sel.value) : null;
+  const senderName = other || (opt && opt.dataset.name) || "";
+  const content = $("#msgContent").value.trim();
+  if(!senderName){ alert("اختار مين اللي بيكتب أو اكتب الاسم"); return; }
+  if(!content){ alert("اكتب الرسالة"); return; }
+  const recipient = $("#msgRecipient").value;
+  box.innerHTML = `<div class="muted">${recipient === "rafiq" ? "بيبعت ورفيق بيرد..." : "بيبعت..."}</div>`;
+  try{
+    const body = {sender_name: senderName, content, recipient};
+    if(personId && !other) body.person_id = personId;
+    const r = await api("/api/messages", {method:"POST", body: JSON.stringify(body)});
+    $("#msgContent").value = "";
+    $("#msgSenderOther").value = "";
+    sel.value = "";
+    if(recipient === "rafiq"){
+      if(r.reply){
+        box.innerHTML = `<div class="test-ok"><b>رد رفيق:</b><div style="white-space:pre-wrap; margin-top:4px">${escapeHtml(r.reply)}</div></div>`;
+      }else{
+        box.innerHTML = `<div class="test-err">الرسالة اتحفظت بس رفيق مردّش دلوقتي: ${escapeHtml(r.reply_error || "خطأ غير معروف")}</div>`;
+      }
+    }else{
+      box.innerHTML = `<div class="test-ok">✅ الرسالة وصلت — هتظهر لصاحب الحساب في «الرسائل اللي وصلت».</div>`;
+    }
+    renderMessages(r);
+  }catch(e){
+    box.innerHTML = `<div class="test-err">❌ ${escapeHtml(e.message)}</div>`;
+  }
+});
+
+/* ---------- settings: access / login / guest link ---------- */
+async function loadAccessSettings(){
+  try{
+    const st = await api("/api/auth/status");
+    const card = $("#accessCard");
+    if(!st.auth_enabled && !st.guest_enabled){ card.style.display = "none"; return; }
+    card.style.display = "";
+    $("#accessStatus").textContent = st.auth_enabled
+      ? "التطبيق محمي بباسورد دخول ✅"
+      : "التطبيق مش محمي بباسورد (شغال محليًا).";
+    $("#logoutWrap").style.display = st.auth_enabled ? "" : "none";
+    if(st.guest_enabled){
+      const g = await api("/api/settings/guest-link");
+      if(g.url){ $("#guestLinkWrap").style.display = ""; $("#guestLinkInput").value = g.url; }
+    }else{
+      $("#guestLinkWrap").style.display = "none";
+    }
+  }catch(e){}
+}
+$("#copyGuestLink").addEventListener("click", async () => {
+  const inp = $("#guestLinkInput");
+  try{ await navigator.clipboard.writeText(inp.value); toast("اتنسخ ✓"); }
+  catch(e){ inp.select(); try{ document.execCommand("copy"); toast("اتنسخ ✓"); }catch(_){} }
+});
+$("#logoutBtn").addEventListener("click", async () => {
+  try{ await api("/api/logout", {method:"POST"}); location.href = "/login"; }catch(e){ location.href = "/login"; }
+});
+$("#restoreFile").addEventListener("change", async function(){
+  const f = this.files && this.files[0];
+  if(!f) return;
+  if(!confirm("هيتم استبدال كل البيانات الحالية بالنسخة دي. متأكد؟")){ this.value = ""; return; }
+  try{
+    const buf = await f.arrayBuffer();
+    const res = await fetch("/api/restore", {method:"POST", headers:{"Content-Type":"application/octet-stream"}, body: buf});
+    const d = await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(d.detail || ("خطأ " + res.status));
+    alert("اترجعت النسخة ✓ — هيتعمل تحديث للصفحة");
+    location.reload();
+  }catch(e){ alert("فشل الاسترجاع: " + e.message); this.value = ""; }
+});
+
+/* ---------- nav ---------- */
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
+  document.querySelectorAll("section.view").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active");
+  $("#view-" + b.dataset.view).classList.add("active");
+  if(b.dataset.view === "mood") loadMoods();
+  if(b.dataset.view === "memory") loadFacts();
+  if(b.dataset.view === "settings"){ loadLLMSettings(); loadReportSettings(); loadAccessSettings(); }
+  if(b.dataset.view === "assess") loadAssess();
+  if(b.dataset.view === "life") switchLifeTab("people");
+}));
+
+/* ---------- boot ---------- */
+buildMoodRow();
+checkHealth();
+loadHistory();
+loadMessages();
+setInterval(checkHealth, 15000);
+</script>
+</body>
+</html>
